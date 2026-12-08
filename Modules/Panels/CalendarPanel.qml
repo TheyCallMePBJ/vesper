@@ -19,6 +19,13 @@ BarPanel {
     }
 
     readonly property date today: clock.date
+
+    // Ticks every second, only for the time at the top (the calendar itself
+    // follows the minute clock above, so it isn't redrawn every second).
+    SystemClock {
+        id: secondsClock
+        precision: SystemClock.Seconds
+    }
     // 12 or 24 hour, like the bar's Clock widget (else the locale).
     readonly property bool use24h: {
         const w = Settings.bar.widgets || {};
@@ -77,10 +84,27 @@ BarPanel {
         Layout.bottomMargin: Math.round(Style.fontSize * 0.3)
         spacing: 0
 
-        VText {
-            text: Qt.formatTime(root.today, root.use24h ? "HH:mm" : "h:mm AP")
-            font.pixelSize: Style.fontSize * 2.4
-            font.bold: true
+        // Hours and minutes large, live seconds (and AM/PM) smaller beside them.
+        Row {
+            // Formatted in one go: Qt only uses 12-hour hours when AP is in
+            // the same format string.
+            readonly property var parts: Qt.formatTime(secondsClock.date, root.use24h ? "HH:mm:ss" : "h:mm:ss AP").match(/^(\d+:\d+)(.*)$/) || ["", "", ""]
+            spacing: 0
+            VText {
+                id: hoursMinutes
+                text: parent.parts[1]
+                font.pixelSize: Style.fontSize * 2.4
+                font.bold: true
+                font.features: { "tnum": 1 }
+            }
+            VText {
+                anchors.baseline: hoursMinutes.baseline
+                text: parent.parts[2]
+                color: Theme.textMuted
+                font.pixelSize: Style.fontSize * 1.3
+                font.bold: true
+                font.features: { "tnum": 1 }
+            }
         }
         VText {
             text: Qt.formatDate(root.today, "dddd d MMMM yyyy")
