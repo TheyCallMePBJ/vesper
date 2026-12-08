@@ -30,7 +30,71 @@ Singleton {
 
     readonly property string themeName: Settings.appearance.theme || defaultThemeName
     property string loadedName: ""
+    // Whether the active theme came from the user's themes folder.
+    property bool loadedCustom: false
+    // The theme file's "name" (e.g. "Catppuccin Mocha").
+    property string displayName: ""
     property var colors: fallback
+
+    // Friendly names for the colour keys, in the order the editor shows them.
+    readonly property var colorKeys: [
+        { key: "background", label: "Background", hint: "Panels, the bar and windows" },
+        { key: "surface", label: "Surface", hint: "Cards, buttons and fields" },
+        { key: "surfaceAlt", label: "Surface (raised)", hint: "Hovered and pressed buttons, tracks" },
+        { key: "border", label: "Border", hint: "Outlines and separators" },
+        { key: "text", label: "Text", hint: "" },
+        { key: "textMuted", label: "Muted text", hint: "Descriptions and secondary text" },
+        { key: "accent", label: "Accent", hint: "Highlights, sliders and selected items" },
+        { key: "onAccent", label: "Text on accent", hint: "Text and icons drawn on the accent colour" },
+        { key: "success", label: "Success", hint: "Charging, connected" },
+        { key: "warning", label: "Warning", hint: "" },
+        { key: "error", label: "Error", hint: "Low battery, failures, delete buttons" }
+    ]
+
+    // ---- Writing custom themes (used by the theme editor) -------------------
+
+    // Writes `data` ({ name, colors }) to <themesDir>/<id>.json, creating the
+    // folder if needed. With select, switches to the theme once it's saved.
+    function writeTheme(id, data, select) {
+        pendingWrite = { path: Settings.themesDir + "/" + id + ".json", text: JSON.stringify(data, null, 2) + "\n", select: select ? id : "" };
+        if (!mkdirProc.running)
+            mkdirProc.running = true;
+    }
+
+    function deleteTheme(id) {
+        if (Settings.appearance.theme === id)
+            Settings.set("appearance.theme", defaultThemeName);
+        Quickshell.execDetached(["rm", "-f", Settings.themesDir + "/" + id + ".json"]);
+    }
+
+    property var pendingWrite: null
+
+    Process {
+        id: mkdirProc
+        command: ["mkdir", "-p", Settings.themesDir]
+        onExited: {
+            const w = root.pendingWrite;
+            root.pendingWrite = null;
+            if (!w)
+                return;
+            writer.selectAfter = w.select;
+            writer.path = w.path;
+            writer.setText(w.text);
+        }
+    }
+
+    FileView {
+        id: writer
+        property string selectAfter: ""
+        atomicWrites: true
+        printErrors: false
+        onSaved: {
+            if (selectAfter !== "")
+                Settings.set("appearance.theme", selectAfter);
+            selectAfter = "";
+        }
+        onSaveFailed: error => Logger.e("Theme", `Could not save ${path}: ${FileViewError.toString(error)}`)
+    }
 
     readonly property color background: colors.background
     readonly property color surface: colors.surface
@@ -55,12 +119,16 @@ Singleton {
     function refresh() {
         if (userOk) {
             applyThemeText(userFile.text(), userFile.path);
+            loadedCustom = true;
         } else if (userMissing && builtinOk) {
             applyThemeText(builtinFile.text(), builtinFile.path);
+            loadedCustom = false;
         } else if (userMissing && builtinMissing) {
             Logger.w("Theme", `Theme "${themeName}" not found. Using the default colours.`);
             colors = fallback;
             loadedName = "";
+            displayName = "";
+            loadedCustom = false;
         }
         // Otherwise a file is still loading; refresh() runs again when it's done.
     }
@@ -88,6 +156,7 @@ Singleton {
             Logger.w("Theme", `${path} is missing or has invalid colours: ${missing.join(", ")}. Using defaults for those.`);
         colors = out;
         loadedName = themeName;
+        displayName = (data && data.name) || themeName;
         Logger.i("Theme", `Loaded theme "${data.name || themeName}" from ${path}`);
     }
 

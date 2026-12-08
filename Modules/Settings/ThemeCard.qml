@@ -29,6 +29,9 @@ Rectangle {
         path: root.path
         blockLoading: true
         printErrors: false
+        // Follows edits made in the theme editor.
+        watchChanges: true
+        onFileChanged: reload()
         onLoaded: {
             try {
                 const data = JSON.parse(text());
