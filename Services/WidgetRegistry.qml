@@ -157,7 +157,7 @@ Singleton {
             component: "Battery.qml",
             name: "Battery",
             icon: "battery-3",
-            description: "Laptop battery. Hidden if there's no battery.",
+            description: "Laptop battery. Click for details, the power profile and other devices' batteries. Hidden if there's no battery.",
             allowMultiple: false,
             options: [
                 { key: "showPercent", type: "bool", label: "Show percentage", default: true },

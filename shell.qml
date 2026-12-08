@@ -111,6 +111,11 @@ ShellRoot {
     }
 
     LazyLoader {
+        active: Panels.panel === "battery"
+        BatteryPanel {}
+    }
+
+    LazyLoader {
         active: Panels.panel === "brightness"
         BrightnessPanel {}
     }

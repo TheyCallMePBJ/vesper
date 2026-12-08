@@ -4,7 +4,7 @@ A small desktop shell for [Hyprland](https://hypr.land), built with [Quickshell]
 
 ![Vesper's bar with the settings window open](docs/screenshot.png)
 
-Vesper is inspired by noctalia-shell v4. The bar is made of widgets you arrange from a settings window, and those widgets open panels for audio, network, Bluetooth, the calendar and a control center. Vesper is also your notification daemon, on-screen display, app launcher (with a calculator and unit and currency conversion) and wallpaper, and handles brightness (including external monitors over DDC/CI), night light and keep awake.
+Vesper is inspired by noctalia-shell v4. The bar is made of widgets you arrange from a settings window, and those widgets open panels for audio, network, Bluetooth, brightness, battery, the calendar and a control center. Vesper is also your notification daemon, on-screen display, app launcher (with a calculator and unit and currency conversion) and wallpaper, and handles brightness (including external monitors over DDC/CI), night light and keep awake.
 
 It deliberately leaves out the rest of a full shell (wallpaper-based colours, theming other apps, a dock, a lock screen) to stay small and easy to follow. Themes only change how Vesper itself looks.
 
@@ -32,7 +32,7 @@ It deliberately leaves out the rest of a full shell (wallpaper-based colours, th
   | Privacy indicator | Shows while apps use the microphone, camera or screen sharing |
   | Notifications | Unread count; click for the history, right click for do not disturb |
   | Control center | Opens the control center |
-  | Battery | Hidden on machines without a battery |
+  | Battery | Click for charge, time left, power draw, health, the power profile and other devices' batteries; hidden on machines without a battery |
   | Power profile | Switch between power saver, balanced and performance |
   | Keyboard layout | Click to switch layout |
   | Lock keys | Caps / Num / Scroll Lock indicators |
@@ -53,11 +53,11 @@ It deliberately leaves out the rest of a full shell (wallpaper-based colours, th
 - **Launcher**: search apps (most used first), or type a sum or conversion: `2^10`, `sqrt 2`, `10 km to mi`, `72 f to c`, `1 GiB in MB`, `100 usd to eur`, `50 aed in inr`, `0.1 btc to usd`. Currency conversion covers about 160 currencies, gold and silver, and major cryptocurrencies. Enter launches the app or copies the result.
 - **Wallpaper** with a picker for your wallpaper folder, a crossfade when it changes, and the same or a different image per monitor.
 - **Notifications**: Vesper is a notification daemon, with popups (actions, images, links, replacing notifications) and a history that's kept across restarts.
-- **On-screen display** when the volume, microphone or brightness changes.
+- **On-screen display** when the volume, microphone or brightness changes, and (optional) when Caps Lock, Num Lock or the keyboard layout changes.
 - **Night light** (with an optional schedule) and **keep awake**.
 - **Session menu**: suspend, log out, reboot, shut down (and lock, if you set a lock command), with keyboard shortcuts (changeable in Settings → General) and a countdown before destructive actions.
 - **Settings window** for everything above. Changes apply immediately and are saved to a plain JSON file, which also reloads live if you edit it by hand.
-- **Themes**: Catppuccin Mocha and Latte, Compline and Lauds, Gruvbox Dark, Nord, Rosé Pine and Tokyo Night built in, plus your own.
+- **Themes**: Catppuccin Mocha and Latte, Compline and Lauds, Gruvbox Dark, Nord, Rosé Pine and Tokyo Night built in, plus your own, which you can make and edit in Settings → Appearance with a colour picker and live preview.
 - **Configurable bar actions**: what scrolling, right-clicking and middle-clicking empty bar space does. Scrolling can step once per wheel notch or once per swipe.
 - **IPC** commands for keybinds.
 
@@ -119,7 +119,9 @@ Settings are stored in `~/.config/vesper/settings.json` (notification history in
 
 ### Custom themes
 
-Put a JSON file in `~/.config/vesper/themes/`, for example `~/.config/vesper/themes/my-theme.json`:
+The easiest way: in Settings → Appearance, pick a theme to start from, click **New theme from current**, and change its colours in the editor that appears. Changes apply as you make them.
+
+Or put a JSON file in `~/.config/vesper/themes/`, for example `~/.config/vesper/themes/my-theme.json`:
 
 ```json
 {
@@ -177,6 +179,7 @@ hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("qs -c vesper ipc call brightness
 | `controlCenter` | `toggle`, `open`, `close` |
 | `network` | `toggle`, `open`, `close`, `toggleWifi` |
 | `bluetooth` | `toggle`, `open`, `close`, `togglePower` |
+| `battery` | `toggle`, `open`, `close` (the panel) |
 | `brightness` | `up`, `down`, `set <0-100>`, `get`, `list`, `refresh` (focused monitor); `toggle`, `open`, `close` (the panel) |
 | `nightLight` | `toggle`, `enable`, `disable`, `isActive` |
 | `keepAwake` | `toggle`, `enable`, `disable`, `isEnabled` |

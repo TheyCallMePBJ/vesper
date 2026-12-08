@@ -124,6 +124,15 @@ Scope {
     }
 
     IpcHandler {
+        target: "battery"
+
+        // The battery panel, next to the bar's battery widget.
+        function toggle(): void { Panels.togglePanel("battery", null); }
+        function open(): void { Panels.openPanel("battery", null); }
+        function close(): void { if (Panels.panel === "battery") Panels.closePanel(); }
+    }
+
+    IpcHandler {
         target: "brightness"
 
         // The focused monitor's brightness.
