@@ -8,12 +8,22 @@ import qs.Services
 
 // Shows the new level for a moment when the volume or mic changes (from any
 // source: keys, IPC, the bar or another app) or brightness is changed through
-// Vesper. Click-through.
+// Vesper; and a short message when Caps Lock / Num Lock or the keyboard layout
+// changes. Click-through.
 Scope {
     id: root
 
-    // What's being shown: "volume", "mic" or "brightness".
+    // What's being shown: "volume", "mic" or "brightness" (a level), or
+    // "capslock", "numlock" or "layout" (a message).
     property string kind: "volume"
+    readonly property bool isMessage: kind === "capslock" || kind === "numlock" || kind === "layout"
+    readonly property string message: kind === "capslock" ? `Caps Lock ${KeyboardService.capsLock ? "on" : "off"}`
+                                    : kind === "numlock" ? `Num Lock ${KeyboardService.numLock ? "on" : "off"}`
+                                    : kind === "layout" ? (KeyboardService.layoutName || KeyboardService.layoutCode.toUpperCase()) : ""
+    readonly property string messageIcon: kind === "capslock" ? (KeyboardService.capsLock ? "letter-case-upper" : "letter-case")
+                                        : kind === "numlock" ? "123" : "keyboard"
+    readonly property bool messageOn: kind === "capslock" ? KeyboardService.capsLock
+                                    : kind === "numlock" ? KeyboardService.numLock : true
     property bool shown: false
     // Keeps the window around while it fades out.
     property bool loaded: false
@@ -36,7 +46,11 @@ Scope {
         if (!ready || !Settings.osd.enabled)
             return;
         // Those panels show the level themselves.
-        if (Panels.panel === "controlCenter" || (Panels.panel === "audio" && what !== "brightness"))
+        if (Panels.panel === "controlCenter" && ["volume", "mic", "brightness"].includes(what))
+            return;
+        if (Panels.panel === "audio" && (what === "volume" || what === "mic"))
+            return;
+        if (Panels.panel === "brightness" && what === "brightness")
             return;
         // Switching kind or screen restarts the popup there.
         if (onScreen && shown && screen !== onScreen)
@@ -54,7 +68,11 @@ Scope {
         settleTimer.restart();
     }
 
-    Component.onCompleted: settle()
+    Component.onCompleted: {
+        if (watchLocks)
+            KeyboardService.lockKeyWatchers++;
+        settle();
+    }
 
     Timer {
         id: settleTimer
@@ -82,6 +100,27 @@ Scope {
         function onChangedByUser(monitor) {
             root.brightnessMonitor = monitor;
             root.show("brightness", monitor.modelData);
+        }
+    }
+
+    // Lock keys are read from the keyboard LEDs, which KeyboardService only
+    // polls while something asks for them.
+    readonly property bool watchLocks: Settings.osd.enabled === true && Settings.osd.lockKeys !== false
+    onWatchLocksChanged: {
+        KeyboardService.lockKeyWatchers += watchLocks ? 1 : -1;
+        // The first reading isn't a change.
+        if (watchLocks)
+            settle();
+    }
+    Component.onDestruction: if (watchLocks) KeyboardService.lockKeyWatchers--
+
+    Connections {
+        target: KeyboardService
+        function onCapsLockChanged() { if (root.watchLocks) root.show("capslock"); }
+        function onNumLockChanged() { if (root.watchLocks) root.show("numlock"); }
+        function onLayoutNameChanged() {
+            if (Settings.osd.keyboardLayout !== false && KeyboardService.layoutCount > 1)
+                root.show("layout");
         }
     }
 
@@ -144,8 +183,9 @@ Scope {
                 readonly property real length: Math.round(Style.fontSize * 18)
                 readonly property real pad: Math.round(Style.fontSize * 0.9)
 
-                width: win.vertical ? thickness : length
-                height: win.vertical ? length : thickness
+                // Messages are a pill fitted to their text, on any edge.
+                width: root.isMessage ? messageRow.implicitWidth + pad * 2.8 : win.vertical ? thickness : length
+                height: root.isMessage ? thickness : win.vertical ? length : thickness
                 radius: Math.min(width, height) / 2
                 color: Theme.background
                 border.width: 1
@@ -153,9 +193,27 @@ Scope {
                 opacity: root.shown ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: Style.animationDuration } }
 
+                RowLayout {
+                    id: messageRow
+                    visible: root.isMessage
+                    anchors.centerIn: parent
+                    spacing: Math.round(Style.fontSize * 0.6)
+
+                    VIcon {
+                        icon: root.messageIcon
+                        color: root.messageOn ? Theme.accent : Theme.textMuted
+                        size: Math.round(Style.fontSize * 1.5)
+                    }
+                    VText {
+                        text: root.message
+                        font.bold: true
+                    }
+                }
+
                 // Spans the card lengthways and is centred across it, so the
                 // icon, bar and number share the card's centre line.
                 LineLayout {
+                    visible: !root.isMessage
                     readonly property real endPad: Math.round(card.pad * 1.4)
                     anchors.centerIn: parent
                     width: win.vertical ? implicitWidth : parent.width - endPad * 2

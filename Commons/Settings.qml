@@ -67,7 +67,9 @@ Singleton {
         osd: {
             enabled: true,            // popup when volume or mic changes
             position: "bottom",       // top | bottom | left | right (centred on that edge)
-            timeout: 1500             // ms
+            timeout: 1500,            // ms
+            lockKeys: true,           // popup when Caps Lock / Num Lock change
+            keyboardLayout: true      // popup when the keyboard layout changes
         },
         notifications: {
             enabled: true,            // false: Vesper doesn't act as notification daemon (restart to apply)

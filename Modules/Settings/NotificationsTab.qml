@@ -146,7 +146,7 @@ ColumnLayout {
 
     SettingsSection {
         title: "On-screen display"
-        description: "A popup showing the new level when the volume or microphone changes."
+        description: "A popup showing the new level when the volume, microphone or brightness changes, and optionally Caps Lock, Num Lock and the keyboard layout."
 
         SettingsRow {
             label: "Show"
@@ -168,6 +168,26 @@ ColumnLayout {
                 ]
                 value: Settings.osd.position
                 onChangedByUser: v => Settings.set("osd.position", v)
+            }
+        }
+
+        SettingsRow {
+            label: "Caps Lock and Num Lock"
+            description: "Show when they're turned on or off."
+            enabled: Settings.osd.enabled === true
+            VToggle {
+                value: Settings.osd.lockKeys !== false
+                onChangedByUser: v => Settings.set("osd.lockKeys", v)
+            }
+        }
+
+        SettingsRow {
+            label: "Keyboard layout"
+            description: "Show the new layout when it changes (with more than one layout set up)."
+            enabled: Settings.osd.enabled === true
+            VToggle {
+                value: Settings.osd.keyboardLayout !== false
+                onChangedByUser: v => Settings.set("osd.keyboardLayout", v)
             }
         }
 
