@@ -3,7 +3,7 @@ import Quickshell.Services.UPower
 import qs.Commons
 import qs.Components
 
-// Laptop battery. Hidden on machines without one.
+// Laptop battery. Click for the battery panel. Hidden on machines without one.
 BarWidget {
     id: root
 
@@ -13,6 +13,7 @@ BarWidget {
     readonly property bool charging: present && (device.state === UPowerDeviceState.Charging || device.state === UPowerDeviceState.FullyCharged || device.state === UPowerDeviceState.PendingCharge)
     readonly property bool low: !charging && percent <= root.options.warningPercent
 
+    panelName: "battery"
     shown: present
     implicitWidth: shown ? pill.implicitWidth : 0
     implicitHeight: shown ? pill.implicitHeight : 0
@@ -23,7 +24,7 @@ BarWidget {
         vertical: root.vertical
         barThickness: root.barThickness
         fontSize: root.fontSize
-        interactive: false
+        active: root.panelOpen
         icon: root.charging ? "battery-charging"
               : root.percent >= 88 ? "battery-4"
               : root.percent >= 63 ? "battery-3"
@@ -32,5 +33,6 @@ BarWidget {
         iconColor: root.low ? Theme.error : (root.charging ? Theme.success : Theme.text)
         text: root.options.showPercent ? root.percent + "%" : ""
         textColor: root.low ? Theme.error : Theme.text
+        onClicked: root.togglePanel()
     }
 }
