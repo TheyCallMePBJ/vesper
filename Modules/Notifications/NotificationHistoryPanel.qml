@@ -66,7 +66,9 @@ BarPanel {
     // Empty state.
     ColumnLayout {
         visible: NotificationService.history.length === 0
-        Layout.fillWidth: true
+        // Centred as a whole: the layout doesn't stretch it to the panel's
+        // width, so centring its contents alone left it at the left edge.
+        Layout.alignment: Qt.AlignHCenter
         Layout.topMargin: Style.fontSize
         Layout.bottomMargin: Style.fontSize
         spacing: Math.round(Style.fontSize * 0.4)
