@@ -37,9 +37,25 @@ Singleton {
         }
     }
 
+    // Pauses everything that's playing; if nothing is, plays the player the
+    // widgets show. With two players "playing" (often a muted or background
+    // browser tab), toggling just one left the other going, so the press
+    // seemed to do nothing and it took a second one.
     function togglePlaying() {
-        if (hasPlayer && player.canTogglePlaying)
-            player.togglePlaying();
+        const playing = players.filter(p => p.canControl && p.isPlaying);
+        if (playing.length > 0) {
+            for (const p of playing) {
+                if (p.canPause)
+                    p.pause();
+                else if (p.canTogglePlaying)
+                    p.togglePlaying();
+            }
+        } else if (hasPlayer) {
+            if (player.canPlay)
+                player.play();
+            else if (player.canTogglePlaying)
+                player.togglePlaying();
+        }
     }
     function play() {
         if (hasPlayer && player.canPlay)
