@@ -21,15 +21,50 @@ Singleton {
     readonly property var nodes: Pipewire.nodes.values
     readonly property var links: Pipewire.linkGroups.values
 
-    readonly property var micApps: unique(nodes.filter(n => n.isStream && n.type === PwNodeType.AudioInStream && !ignored(n.name)).map(n => n.name))
-
-    readonly property var cameraApps: unique(links.filter(g => g.source && g.target && g.source.type === PwNodeType.VideoSource && !isScreen(g.source))
+    // PipeWire node names, as apps set them.
+    readonly property var micNodes: unique(nodes.filter(n => n.isStream && n.type === PwNodeType.AudioInStream && !ignored(n.name)).map(n => n.name))
+    readonly property var cameraNodes: unique(links.filter(g => g.source && g.target && g.source.type === PwNodeType.VideoSource && !isScreen(g.source))
                                                   .map(g => g.target.name))
+    readonly property var screenNodes: links.filter(g => g.source && g.target && isScreen(g.source)).map(g => g.target.name)
 
+    // Names to show. Apps aren't consistent: OBS calls its microphone stream
+    // "OBS" and its camera reader "obs". So each name is looked up in the
+    // installed apps ("OBS Studio"), and spellings that differ only in case
+    // are shown one way everywhere.
+    readonly property var micApps: displayNames(micNodes)
+    readonly property var cameraApps: displayNames(cameraNodes)
     readonly property var screenApps: {
-        const screens = nodes.filter(n => isScreen(n));
-        const users = links.filter(g => g.source && g.target && isScreen(g.source)).map(g => g.target.name);
-        return screens.length === 0 ? [] : users.length > 0 ? unique(users) : ["Screen sharing"];
+        if (!nodes.some(n => isScreen(n)))
+            return [];
+        return screenNodes.length > 0 ? displayNames(screenNodes) : ["Screen sharing"];
+    }
+
+    // Lowercase name -> the spelling with the most capitals among all names in use.
+    readonly property var spellings: {
+        const best = {};
+        const capitals = s => (s.match(/[A-Z]/g) || []).length;
+        for (const name of micNodes.concat(cameraNodes, screenNodes)) {
+            const key = String(name || "").toLowerCase();
+            if (key && (!(key in best) || capitals(name) > capitals(best[key])))
+                best[key] = name;
+        }
+        return best;
+    }
+
+    function displayName(name) {
+        // (Depends on the app list, so names update once it has loaded.)
+        const entry = DesktopEntries.applications.values.length > 0 ? DesktopEntries.heuristicLookup(name) : null;
+        return entry && entry.name ? entry.name : (spellings[String(name).toLowerCase()] || name);
+    }
+
+    function displayNames(list) {
+        const out = [];
+        for (const name of list) {
+            const shown = displayName(name);
+            if (shown && !out.some(o => o.toLowerCase() === shown.toLowerCase()))
+                out.push(shown);
+        }
+        return out;
     }
 
     readonly property bool micInUse: micApps.length > 0
