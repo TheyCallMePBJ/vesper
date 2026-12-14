@@ -14,6 +14,12 @@ import qs.Modules.Launcher
 import qs.Modules.Wallpaper
 
 ShellRoot {
+    // Start watching for media players now. Quickshell only starts looking the
+    // first time something asks, and that takes a moment, so without a Media
+    // widget on the bar the first play/pause key press found no players and
+    // did nothing.
+    Component.onCompleted: MediaService.players
+
     // Wallpaper, on the background layer.
     Variants {
         model: WallpaperService.enabled ? Quickshell.screens : []
